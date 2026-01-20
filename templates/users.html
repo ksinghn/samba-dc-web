@@ -1,0 +1,27 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <h2>Users</h2>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <p>{{ form.username.label }}<br>{{ form.username() }}</p>
+    <p>{{ form.givenName.label }}<br>{{ form.givenName() }}</p>
+    <p>{{ form.sn.label }}<br>{{ form.sn() }}</p>
+    <p>{{ form.password.label }}<br>{{ form.password() }}</p>
+    <p>{{ form.submit() }}</p>
+  </form>
+
+  {% if result %}
+    <h3>Result</h3>
+    <pre>{{ result[1] }}</pre>
+    <pre style="color:red">{{ result[2] }}</pre>
+  {% endif %}
+
+  <h3>Existing users</h3>
+  <ul>
+    {% for u in users %}
+      <li>{{ u }}</li>
+    {% else %}
+      <li>No users or dry-run mode</li>
+    {% endfor %}
+  </ul>
+{% endblock %}
