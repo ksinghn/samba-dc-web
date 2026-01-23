@@ -1,7 +1,9 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 from config import Config
-from forms import LoginForm, UserForm, GroupForm, MachineForm
-from utils import run_samba_tool, SambaToolError
+from forms import LoginForm, UserForm, GroupForm, MachineForm, SSHForm
+from utils import run_samba_tool, SambaToolError, run_ssh_command
+import tempfile
+import os
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -130,6 +132,68 @@ def machines():
         machines_list = [l.strip() for l in out.splitlines() if l.strip()]
 
     return render_template('machines.html', form=form, machines=machines_list, result=result)
+
+
+@app.route('/ssh', methods=['GET', 'POST'])
+@login_required
+def ssh():
+    form = SSHForm()
+    output = None
+    error = None
+    status_title = None
+
+    if form.validate_on_submit():
+        host = form.host.data
+        try:
+            port = int(form.port.data or 22)
+        except Exception:
+            port = 22
+        username = form.username.data
+        password = form.password.data or None
+        param1 = form.param1.data or ''
+        param2 = form.param2.data or ''
+
+        # Read the template script and replace placeholders
+        base_dir = os.path.dirname(__file__)
+        script_path = os.path.join(base_dir, 'scripts', 'run_task.sh')
+        try:
+            with open(script_path, 'r', encoding='utf-8') as f:
+                script_content = f.read()
+        except Exception as e:
+            flash(f'Failed to read script: {e}', 'danger')
+            return render_template('ssh.html', form=form)
+
+        script_content = script_content.replace('__PARAM1__', param1)
+        script_content = script_content.replace('__PARAM2__', param2)
+
+        # write to a temporary local file to upload
+        tmpf = tempfile.NamedTemporaryFile(delete=False, suffix='.sh')
+        try:
+            tmpf.write(script_content.encode('utf-8'))
+            tmpf.flush()
+            tmpf.close()
+
+            # Execute remotely
+            rc, out, err = run_ssh_command(host, port, username, tmpf.name, password=password)
+            output = out
+            error = err
+            if rc == 0:
+                status_title = 'Execution successful'
+                flash('Remote script executed successfully', 'success')
+            else:
+                status_title = f'Execution failed (exit {rc})'
+                flash(status_title, 'danger')
+        except Exception as e:
+            error = str(e)
+            status_title = 'Execution error'
+            flash(error, 'danger')
+        finally:
+            try:
+                os.unlink(tmpf.name)
+            except Exception:
+                pass
+
+    return render_template('ssh.html', form=form, output=output, error=error, status_title=status_title)
 
 
 if __name__ == '__main__':

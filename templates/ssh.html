@@ -1,0 +1,23 @@
+{% extends 'layout.html' %}
+{% block content %}
+  <h2>Run Script on Remote Host</h2>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <p>{{ form.host.label }}<br>{{ form.host() }}</p>
+    <p>{{ form.port.label }}<br>{{ form.port() }}</p>
+    <p>{{ form.username.label }}<br>{{ form.username() }}</p>
+    <p>{{ form.password.label }}<br>{{ form.password() }}</p>
+    <p>{{ form.param1.label }}<br>{{ form.param1() }}</p>
+    <p>{{ form.param2.label }}<br>{{ form.param2() }}</p>
+    <p>{{ form.submit() }}</p>
+  </form>
+
+  {% if output %}
+    <h3>{{ status_title }}</h3>
+    <pre>{{ output }}</pre>
+    {% if error %}
+      <pre style="color:red">{{ error }}</pre>
+    {% endif %}
+  {% endif %}
+
+{% endblock %}
